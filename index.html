@@ -5,18 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Dodge the Dogs!</title>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
     body {
-      background-color: #0d0d11;
+      background: #0d0d11;
       color: #f0f0f5;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      font-family: sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -24,270 +17,123 @@
       min-height: 100vh;
       overflow: hidden;
     }
-
     .hud {
-      width: 100%;
-      max-width: 480px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 10px 14px;
-      font-size: 1rem;
-      font-weight: bold;
+      width: 100%; max-width: 480px;
+      display: flex; justify-content: space-between;
+      padding: 10px 14px; font-weight: bold;
     }
-
-    .hud span {
-      color: #ff4d5a;
-    }
-
+    .hud span { color: #ff4d5a; }
     .game-wrapper {
-      position: relative;
-      width: 100%;
-      max-width: 480px;
-      aspect-ratio: 3 / 4;
-      background: #14141c;
-      border: 2px solid #8b1e24;
-      border-radius: 10px;
+      position: relative; width: 100%; max-width: 480px;
+      aspect-ratio: 3 / 4; background: #14141c;
+      border: 2px solid #8b1e24; border-radius: 10px;
       overflow: hidden;
-      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.75);
     }
-
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      touch-action: none;
-    }
-
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
     .overlay {
-      position: absolute;
-      inset: 0;
-      background: rgba(13, 13, 17, 0.85);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 20px;
-      gap: 14px;
+      position: absolute; inset: 0;
+      background: rgba(13, 13, 17, 0.88);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center; padding: 20px; gap: 14px;
     }
-
-    .overlay.hidden {
-      display: none;
-    }
-
-    .overlay h1 {
-      font-size: 2rem;
-      color: #ffffff;
-      letter-spacing: 1px;
-    }
-
-    .overlay p {
-      color: #b0b0be;
-      font-size: 0.95rem;
-      max-width: 300px;
-    }
-
+    .hidden { display: none; }
     button {
-      background: #b82028;
-      color: #fff;
-      border: none;
-      padding: 12px 28px;
-      font-size: 1.05rem;
-      font-weight: bold;
-      border-radius: 6px;
-      cursor: pointer;
-      transition: transform 0.1s, background 0.2s;
+      background: #b82028; color: #fff; border: none;
+      padding: 12px 28px; font-size: 1.05rem;
+      font-weight: bold; border-radius: 6px; cursor: pointer;
     }
-
-    button:hover {
-      background: #d62d36;
-    }
-
-    button:active {
-      transform: scale(0.96);
-    }
-
-    .controls-hint {
-      margin-top: 10px;
-      font-size: 0.82rem;
-      color: #888898;
-    }
+    button:hover { background: #d62d36; }
   </style>
 </head>
 <body>
-
   <div class="hud">
     <div>Score: <span id="score">0</span></div>
     <div>Best: <span id="best">0</span></div>
   </div>
-
   <div class="game-wrapper">
-    <canvas id="gameCanvas" width="480" height="640"></canvas>
-
-    <div id="startOverlay" class="overlay">
+    <canvas id="c" width="480" height="640"></canvas>
+    <div id="startScreen" class="overlay">
       <h1>Dodge the Dogs!</h1>
-      <p>Dodge the falling dogs 🐶 (and the fast Zoomies dogs 🐕‍🦺) and grab bones 🦴 for bonus points!</p>
+      <p>Dodge 🐶 and 🐕. Catch 🦴 for +5 points!</p>
       <button id="startBtn">Play Game</button>
     </div>
-
-    <div id="gameOverOverlay" class="overlay hidden">
+    <div id="overScreen" class="overlay hidden">
       <h1>Borked!</h1>
-      <p>You scored <strong id="finalScore">0</strong> points.</p>
-      <button id="restartBtn">Play Again</button>
+      <p>Score: <strong id="finalScore">0</strong></p>
+      <button id="retryBtn">Play Again</button>
     </div>
   </div>
-
-  <div class="controls-hint">
-    Move with <strong>Arrow Keys / A &amp; D</strong> or <strong>Mouse / Touch</strong>
-  </div>
-
   <script>
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
+    const c = document.getElementById('c');
+    const ctx = c.getContext('2d');
     const scoreEl = document.getElementById('score');
     const bestEl = document.getElementById('best');
-    const finalScoreEl = document.getElementById('finalScore');
-    const startOverlay = document.getElementById('startOverlay');
-    const gameOverOverlay = document.getElementById('gameOverOverlay');
-    const startBtn = document.getElementById('startBtn');
-    const restartBtn = document.getElementById('restartBtn');
+    const finalEl = document.getElementById('finalScore');
+    const startScreen = document.getElementById('startScreen');
+    const overScreen = document.getElementById('overScreen');
 
-    let bestScore = Number(localStorage.getItem('dodgeDogsBest')) || 0;
-    bestEl.textContent = bestScore;
+    let best = Number(localStorage.getItem('ddBest')) || 0;
+    bestEl.textContent = best;
+    let items = [], score = 0, frame = 0, running = false, keys = {}, px = 240, tx = null;
 
-    const player = {
-      x: canvas.width / 2,
-      y: canvas.height - 65,
-      size: 38,
-      speed: 7
-    };
-
-    let items = [];
-    let score = 0;
-    let frame = 0;
-    let running = false;
-    let keys = {};
-    let pointerX = null;
-
-    function resetGame() {
-      items = [];
-      score = 0;
-      frame = 0;
-      player.x = canvas.width / 2;
+    function start() {
+      items = []; score = 0; frame = 0; px = 240; tx = null;
       scoreEl.textContent = '0';
-      startOverlay.classList.add('hidden');
-      gameOverOverlay.classList.add('hidden');
+      startScreen.classList.add('hidden');
+      overScreen.classList.add('hidden');
       running = true;
       requestAnimationFrame(loop);
     }
 
-    function spawnItem() {
-      const rand = Math.random();
-      let type = 'dog';
-      let emoji = '🐶';
-      let speed = 3 + Math.min(score * 0.03, 5) + Math.random() * 1.5;
-      let size = 34;
-
-      if (rand < 0.16) {
-        type = 'bone';
-        emoji = '🦴';
-        speed = 3.2;
-        size = 28;
-      } else if (rand < 0.34) {
-        type = 'zoomies';
-        emoji = '🐕';
-        speed += 2.6;
-        size = 36;
-      }
-
-      items.push({
-        x: Math.random() * (canvas.width - 40) + 20,
-        y: -30,
-        size,
-        speed,
-        type,
-        emoji
-      });
-    }
-
-    function update() {
+    function loop() {
+      if (!running) return;
       frame++;
-
-      // Spawn faster as score climbs
-      const spawnRate = Math.max(18, 42 - Math.floor(score / 15));
-      if (frame % spawnRate === 0) spawnItem();
-
-      // Keyboard movement
-      if (keys['ArrowLeft'] || keys['a'] || keys['A']) player.x -= player.speed;
-      if (keys['ArrowRight'] || keys['d'] || keys['D']) player.x += player.speed;
-
-      // Mouse / Touch follow
-      if (pointerX !== null) {
-        player.x += (pointerX - player.x) * 0.25;
+      const rate = Math.max(18, 42 - Math.floor(score / 15));
+      if (frame % rate === 0) {
+        const r = Math.random();
+        let type = 'dog', emoji = '🐶', spd = 3 + Math.min(score * 0.03, 5) + Math.random() * 1.5, sz = 34;
+        if (r < 0.16) { type = 'bone'; emoji = '🦴'; spd = 3.2; sz = 28; }
+        else if (r < 0.34) { type = 'fast'; emoji = '🐕'; spd += 2.5; sz = 36; }
+        items.push({ x: Math.random() * 440 + 20, y: -30, sz, spd, type, emoji });
       }
+      if (keys.ArrowLeft || keys.a || keys.A) px -= 7;
+      if (keys.ArrowRight || keys.d || keys.D) px += 7;
+      if (tx !== null) px += (tx - px) * 0.25;
+      px = Math.max(24, Math.min(456, px));
 
-      // Keep player inside bounds
-      player.x = Math.max(24, Math.min(canvas.width - 24, player.x));
-
-      // Move items & check collisions
-      for (let i = items.length - 1; i >= 0; i--) {
-        const item = items[i];
-        item.y += item.speed;
-
-        const dx = item.x - player.x;
-        const dy = item.y - player.y;
-        const dist = Math.hypot(dx, dy);
-
-        if (dist < (item.size + player.size) * 0.42) {
-          if (item.type === 'bone') {
-            score += 5;
-            scoreEl.textContent = score;
-            items.splice(i, 1);
-            continue;
-          } else {
-            endGame();
-            return;
-          }
-        }
-
-        if (item.y > canvas.height + 40) {
-          if (item.type !== 'bone') {
-            score += 1;
-            scoreEl.textContent = score;
-          }
-          items.splice(i, 1);
-        }
-      }
-    }
-
-    function draw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      // Subtle grid lines
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
-      ctx.lineWidth = 1;
-      for (let x = 0; x < canvas.width; x += 40) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, canvas.height);
-        ctx.stroke();
-      }
-      for (let y = 0; y < canvas.height; y += 40) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(canvas.width, y);
-        ctx.stroke();
-      }
-
+      ctx.clearRect(0, 0, 480, 640);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
-      // Draw falling items
-      for (const item of items) {
-        ctx.font = `${item.size}px sans-serif`;
-        ctx.fillText(item.emoji, item.x, item.y);
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i];
+        it.y += it.spd;
+        ctx.font = it.sz + 'px sans-serif';
+        ctx.fillText(it.emoji, it.x, it.y);
+        if (Math.hypot(it.x - px, it.y - 575) < (it.sz + 38) * 0.42) {
+          if (it.type === 'bone') { score += 5; scoreEl.textContent = score; items.splice(i, 1); continue; }
+          running = false; finalEl.textContent = score;
+          if (score > best) { best = score; localStorage.setItem('ddBest', best); bestEl.textContent = best; }
+          overScreen.classList.remove('hidden'); return;
+        }
+        if (it.y > 680) {
+          if (it.type !== 'bone') { score++; scoreEl.textContent = score; }
+          items.splice(i, 1);
+        }
       }
+      ctx.font = '38px sans-serif';
+      ctx.fillText('🐱', px, 575);
+      requestAnimationFrame(loop);
+    }
 
-      // Draw player (cat!)
-      ctx.font = `${player.size}px sans-serif`;
+    onkeydown = e => { keys[e.key] = true; tx = null; };
+    onkeyup = e => { keys[e.key] = false; };
+    const move = x => { const r = c.getBoundingClientRect(); tx = ((x - r.left) / r.width) * 480; };
+    c.addEventListener('mousemove', e => { if (running) move(e.clientX); });
+    c.addEventListener('touchmove', e => { if (running) { e.preventDefault(); move(e.touches[0].clientX); } }, { passive: false });
+    document.getElementById('startBtn').onclick = start;
+    document.getElementById('retryBtn').onclick = start;
+  </script>
+</body>
+</html>
