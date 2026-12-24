@@ -32,12 +32,11 @@
     canvas { display: block; width: 100%; height: 100%; touch-action: none; }
     .overlay {
       position: absolute; inset: 0;
-      background: rgba(13, 13, 17, 0.88);
+      background: rgba(13, 13, 17, 0.9);
       display: flex; flex-direction: column;
       align-items: center; justify-content: center;
       text-align: center; padding: 20px; gap: 14px;
     }
-    .hidden { display: none; }
     button {
       background: #b82028; color: #fff; border: none;
       padding: 12px 28px; font-size: 1.05rem;
@@ -56,12 +55,12 @@
     <div id="startScreen" class="overlay">
       <h1>Dodge the Dogs!</h1>
       <p>Dodge 🐶 and 🐕. Catch 🦴 for +5 points!</p>
-      <button id="startBtn">Play Game</button>
+      <button onclick="start()">Play Game</button>
     </div>
-    <div id="overScreen" class="overlay hidden">
+    <div id="overScreen" class="overlay" style="display: none;">
       <h1>Borked!</h1>
       <p>Score: <strong id="finalScore">0</strong></p>
-      <button id="retryBtn">Play Again</button>
+      <button onclick="start()">Play Again</button>
     </div>
   </div>
   <script>
@@ -73,15 +72,17 @@
     const startScreen = document.getElementById('startScreen');
     const overScreen = document.getElementById('overScreen');
 
-    let best = Number(localStorage.getItem('ddBest')) || 0;
+    let best = 0;
+    try { best = Number(localStorage.getItem('ddBest')) || 0; } catch (e) {}
     bestEl.textContent = best;
+
     let items = [], score = 0, frame = 0, running = false, keys = {}, px = 240, tx = null;
 
     function start() {
       items = []; score = 0; frame = 0; px = 240; tx = null;
       scoreEl.textContent = '0';
-      startScreen.classList.add('hidden');
-      overScreen.classList.add('hidden');
+      startScreen.style.display = 'none';
+      overScreen.style.display = 'none';
       running = true;
       requestAnimationFrame(loop);
     }
@@ -114,8 +115,13 @@
         if (Math.hypot(it.x - px, it.y - 575) < (it.sz + 38) * 0.42) {
           if (it.type === 'bone') { score += 5; scoreEl.textContent = score; items.splice(i, 1); continue; }
           running = false; finalEl.textContent = score;
-          if (score > best) { best = score; localStorage.setItem('ddBest', best); bestEl.textContent = best; }
-          overScreen.classList.remove('hidden'); return;
+          if (score > best) {
+            best = score;
+            bestEl.textContent = best;
+            try { localStorage.setItem('ddBest', best); } catch (e) {}
+          }
+          overScreen.style.display = 'flex';
+          return;
         }
         if (it.y > 680) {
           if (it.type !== 'bone') { score++; scoreEl.textContent = score; }
@@ -132,8 +138,6 @@
     const move = x => { const r = c.getBoundingClientRect(); tx = ((x - r.left) / r.width) * 480; };
     c.addEventListener('mousemove', e => { if (running) move(e.clientX); });
     c.addEventListener('touchmove', e => { if (running) { e.preventDefault(); move(e.touches[0].clientX); } }, { passive: false });
-    document.getElementById('startBtn').onclick = start;
-    document.getElementById('retryBtn').onclick = start;
   </script>
 </body>
 </html>
